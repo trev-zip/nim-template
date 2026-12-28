@@ -1,0 +1,14 @@
+#:schema https://www.schemastore.org/treefmt.json
+
+[formatter.nph]
+command = "nph"
+includes = ["*.nim", "*.nims", "*.nimble"]
+
+[formatter.nixfmt]
+command = "nixfmt"
+includes = ["*.nix"]
+
+[formatter.oxfmt]
+command = "oxfmt"
+options = ["--write"]
+includes = ["*.json", "*.jsonc", "*.yaml", "*.toml", "*.md"]

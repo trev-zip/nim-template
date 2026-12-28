@@ -1,0 +1,29 @@
+# https://git-scm.com/docs/gitattributes
+
+# Linguist: exclude template initializer from language stats
+/init.sh -linguist-detectable
+/init.test.sh -linguist-detectable
+
+# Linguist: lock file is generated
+flake.lock linguist-generated=true
+
+# Nim source files
+*.nim text linguist-language=Nim
+*.nims text linguist-language=Nim
+*.nimble text linguist-language=Nim
+
+# Normalize line endings to LF and auto-detect text files
+* text=auto eol=lf
+
+# Shell scripts must use LF
+*.sh text eol=lf
+*.bash text eol=lf
+
+# Windows batch files require CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Do not normalize patch/diff files
+*.diff -text
+*.patch -text

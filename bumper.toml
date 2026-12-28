@@ -1,0 +1,5 @@
+#:schema https://trev.zip/llc/bumper/raw/branch/main/bumper.schema.json
+
+# bumper writes the version to flake.nix, and replaces it literally in files it
+# has no writer for
+paths = ["nim_template.nimble"]

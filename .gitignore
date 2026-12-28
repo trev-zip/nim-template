@@ -1,0 +1,21 @@
+/.env
+/.envrc.local
+/docker-compose*
+
+# agents
+/.agents/*
+!/.agents/skills/
+/.claude/*
+!/.claude/skills
+.codex/
+
+# nix
+/result*
+/.direnv/
+
+# nim
+/build/
+/nimcache/
+/nimbledeps/
+nimble.develop
+nimble.paths
