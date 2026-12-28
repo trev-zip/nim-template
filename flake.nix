@@ -170,7 +170,13 @@
             ];
             script = ''
               nph --check "$src"
-              for source in $(find src tests -name '*.nim'); do
+              # an assignment fails with find, and a loop over nothing would pass
+              sources=$(find src tests -name '*.nim')
+              if [[ -z $sources ]]; then
+                echo "no Nim sources in src or tests" >&2
+                exit 1
+              fi
+              for source in $sources; do
                 nim check --hints:off --styleCheck:usages --styleCheck:error "$source"
               done
             '';
