@@ -27,40 +27,7 @@
       ...
     }:
     trevpkgs.libs.mkFlake (
-      system: pkgs:
-      let
-        # Nim flags that put each package in nimble.lock on the search path. Nix
-        # fetches them by their locked commit, so nimble.lock needs no Nix hashes.
-        nimblePaths =
-          with pkgs.lib;
-          let
-            lock = importJSON ./nimble.lock;
-            toPath =
-              name: package:
-              let
-                # The URL's subdir query names the package's directory in its repository
-                url = builtins.match "([^?]*)(\\?subdir=(.*))?" package.url;
-                repository = builtins.fetchGit {
-                  url = elemAt url 0;
-                  rev = package.vcsRevision;
-                  allRefs = true;
-                  submodules = true;
-                };
-                root = if elemAt url 2 == null then repository else "${repository}/${elemAt url 2}";
-                nimbleFile = findFirst (hasSuffix ".nimble") (throw "${name} has no .nimble file") (
-                  attrNames (builtins.readDir root)
-                );
-                srcDir = builtins.match "(.*\n)?[[:space:]]*srcDir[[:space:]]*=[[:space:]]*\"([^\"]*)\".*" (
-                  builtins.readFile "${root}/${nimbleFile}"
-                );
-              in
-              assert assertMsg (package.downloadMethod == "git")
-                "${name} is downloaded with ${package.downloadMethod}, but Nix only fetches nimble packages with git";
-              "--path:${root}${optionalString (srcDir != null) "/${elemAt srcDir 1}"}";
-          in
-          mapAttrsToList toPath (removeAttrs lock.packages [ "nim" ]);
-      in
-      {
+      system: pkgs: {
 
         # nix develop [#...]
         devShells = {
@@ -116,7 +83,7 @@
 
         # nix build [#...]
         packages = {
-          default = pkgs.buildNimPackage (
+          default = pkgs.trev.libs.mkNimPackage (
             final: with pkgs.lib; {
               pname = "nim-template";
               version = "0.0.1";
@@ -127,14 +94,11 @@
                   ./config.nims
                   ./LICENSE
                   ./nim_template.nimble
+                  ./nimble.lock
                   ./src
                   ./tests
                 ];
               };
-
-              nimFlags = nimblePaths ++ [
-                "-d:NimblePkgVersion=${final.version}"
-              ];
 
               doInstallCheck = true;
               installCheckPhase = ''
@@ -196,24 +160,24 @@
 
         # nix flake check
         checks = pkgs.trev.libs.mkChecks {
+          # in the package's build environment, whose config.nims has the
+          # packages in nimble.lock on nim's path. The configure phase adds to
+          # config.nims, so nph checks the source as it is in $src
           nim-lint = {
-            root = ./.;
-            files = [
-              ./config.nims
-              ./nim_template.nimble
-              ./src
-              ./tests
-            ];
+            src = self.packages.${system}.default;
             packages = with pkgs; [
-              nim
               nph
             ];
             script = ''
-              nph --check .
-              nimcache=$(mktemp -d)
-              for source in $(find src tests -name '*.nim'); do
-                nim check --hints:off --styleCheck:usages --styleCheck:error --nimcache:"$nimcache" \
-                  ${pkgs.lib.escapeShellArgs nimblePaths} "$source"
+              nph --check "$src"
+              # an assignment fails with find, and a loop over nothing would pass
+              sources=$(find src tests -name '*.nim')
+              if [[ -z $sources ]]; then
+                echo "no Nim sources in src or tests" >&2
+                exit 1
+              fi
+              for source in $sources; do
+                nim check --hints:off --styleCheck:usages --styleCheck:error "$source"
               done
             '';
           };
